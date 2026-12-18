@@ -30,6 +30,9 @@ function unidadesVendidas(producto){
   return unidadesVendidas;
 }
 
+console.log(unidadesVendidas(ventas));
+
+
 function ventaMayor(ventas) {
     if (ventas.length === 0) {
         return null;
@@ -135,10 +138,14 @@ function unidadesVendidasM(producto) {
 }
 
 
+ventas.filter(venta => "Cali" === venta.ciudad.trim().toLowerCase())
+
+ventas.reduce((total,venta) => total += venta.cantidad * venta.precio, 0)
+//caja  fof     acc   objeto           funcion       = return
+
 
 function ventasPorCiudadM(ventas, ciudad) {
-    return ventas
-        .filter(venta =>
+    return ventas.filter(venta =>
             venta.ciudad.trim().toLowerCase() === ciudad.trim().toLowerCase()
             && valorVen(venta) > 0
         )
