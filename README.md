@@ -1,58 +1,52 @@
 # Café Origen — Motor de Analítica de Ventas
 
-Motor de análisis de datos desarrollado en JavaScript (Node.js) para **Café Origen**. Procesa registros históricos y sintéticos de ventas para responder preguntas clave del negocio sobre ingresos, comportamiento de clientes, desempeño por ciudad, optimización de combos y ventanas temporales de mayor demanda.
+Motor de análisis en JavaScript (Node.js) para **Café Origen**. Procesa los 12 registros base de `src/datos.js` y ventas sintéticas de `src/generador.js`, y emite el reporte en consola.
 
 ---
 
-## Características y preguntas que responde
+## Qué responde
 
-El reporte de analítica (`src/reporte.js`) responde de forma automatizada las siguientes preguntas de negocio:
+Secciones que imprime `src/reporte.js`:
 
-1. **Resumen general:** ¿Cuántos registros hay, cuántas ventas son válidas (con cantidad y precio positivos), cuál es el ingreso total y cuál es el ticket promedio?
-2. **Ventas por ciudad:** ¿Cuánto dinero genera cada ciudad (`Medellín`, `Bogotá`, `Cali`, `Pereira`), normalizando inconsistencias de mayúsculas o espacios?
-3. **Unidades por producto:** ¿Cuántas unidades físicas se vendieron de cada referencia del catálogo?
-4. **Top 3 productos por valor:** ¿Cuáles son los 3 productos que generan mayor facturación total?
-5. **Resumen diario:** ¿Cuál fue el volumen de registros y el total vendido en una fecha específica, diferenciando días con ventas de días sin actividad?
-6. **Clientes recurrentes:** ¿Cuántos y qué porcentaje de los clientes han realizado más de una compra?
-7. **Producto estrella por ciudad:** ¿Cuál es el producto más comprado (por frecuencia de transacciones) en cada ciudad?
-8. **Combo de regalo (suma exacta):** Dado el monto de una tarjeta de regalo (ej. `$ 87.000`), ¿qué par de productos del catálogo suman exactamente ese valor?
-9. **Cliente para cupón de regreso:** ¿Quién fue el primer cliente registrado con una única compra para incentivarlo a volver?
-10. **Mejor semana de ventas:** ¿Cuál es el bloque de 7 días consecutivos con mayor facturación total?
-11. **Par más cercano al presupuesto:** Dado un presupuesto máximo (ej. `$ 100.000`), ¿qué par de productos maximiza el gasto sin exceder el límite?
+1. **Resumen general:** registros totales, ventas válidas (`cantidad > 0` y `precio > 0`), total vendido y ticket promedio.
+2. **Ventas por ciudad:** total vendido por ciudad, normalizando mayúsculas y espacios.
+3. **Unidades por producto:** unidades vendidas de cada producto.
+4. **Top 3 productos por valor:** los 3 productos con mayor facturación.
+5. **Resumen del día:** una fecha con ventas (`2026-09-01`) y una sin ventas (`2026-09-07`, total `$0`).
+6. **Clientes recurrentes:** clientes distintos, recurrentes (más de una compra), porcentaje y listado.
+7. **Producto estrella por ciudad:** producto con más transacciones en cada ciudad.
+8. **Combo de regalo:** par de productos que suma exactamente `$87.000`.
+9. **Cliente para cupón de regreso:** primer cliente con una única compra.
+10. **Mejor semana:** bloque de 7 días consecutivos con mayor facturación. Si las ventas cubren menos de 7 días (dataset base: 6 días), usa los totales diarios de septiembre de `ventasDiarias` en `src/optimizadas.js` (en miles de pesos).
+11. **Tiempo de ejecución por sección.**
+
+Además, `src/optimizadas.js` incluye `parMasCercano(catalogo, presupuesto)` (par de productos que maximiza la suma sin superar el presupuesto). Al importar el módulo se prueba con presupuestos de `$100.000`, `$140.000` y `$40.000`; esto ocurre también al ejecutar `src/reporte.js`.
 
 ---
 
-## Requisitos y cómo ejecutarlo
+## Requisitos y ejecución
 
-### Requisitos previos
-- **Node.js** (v16 o superior recomendado). No requiere instalación de dependencias externas.
+- **Node.js**. `package.json` no declara dependencias externas.
 
-### Ejecución del reporte principal
-
-1. **Con los datos reales del Día 1 (12 registros base):**
-   ```bash
-   node src/reporte.js
-   ```
-
-2. **Con generación sintética de datos a escala** (pasando la cantidad de ventas como argumento):
-   ```bash
-   # Ejemplo con 10.000 ventas
-   node src/reporte.js 10000
-
-   # Ejemplo con 100.000 ventas
-   node src/reporte.js 100000
-   ```
-
-### Scripts adicionales de prueba y medición
 ```bash
-# Exploración inicial y verificación de cálculos base
-node src/explorar.js
-node src/verificar.js
-
-# Pruebas de complejidad y medición de tiempos
-node src/complejidadTotales.js
-node src/medir.js
+node src/reporte.js            # datos base (12 registros)
+node src/reporte.js 10000      # 10.000 ventas generadas
+node src/reporte.js 100000     # 100.000 ventas generadas (acepta 100.000 o 100_000)
 ```
+
+### Scripts adicionales
+
+```bash
+node src/explorar.js           # inspección del dataset base
+node src/verificar.js          # compara versiones con ciclos vs. métodos de arreglo
+node src/complejidadTotales.js # totalCiudadCadena vs. totalCiudadUnaPasada (10.000 ventas)
+node src/medir.js              # conteo de operaciones de 4 funciones (100 a 100.000 ventas)
+node src/recurrente.js         # clientesRecurrentes O(n²); mide 100.000 y 1.000.000 ventas
+```
+
+La prueba de 1.000.000 ventas de `recurrente.js` es O(n²); según `bitacora.md` tardó aproximadamente 55 minutos.
+
+`src/analitica.js` y `src/optimizadas.js` imprimen resultados de pruebas al ser importados, por lo que `src/reporte.js` muestra esa salida antes del encabezado del reporte.
 
 ---
 
@@ -60,27 +54,30 @@ node src/medir.js
 
 ```text
 cafe-origen-analitica/
-├── index.html                  # Punto de entrada web básico
-├── package.json                # Configuración y metadatos del proyecto
-├── README.md                   # Documentación del producto y guía de uso
-├── RENDIMIENTO.md              # Informe de benchmarks, complejidad Big-O y optimizaciones
-├── bitacora.md                 # Diario técnico de desarrollo, trazas, errores y decisiones
+├── index.html                  # HTML mínimo que carga src/datos.js y src/explorar.js
+├── package.json                # Metadatos; sin dependencias
+├── README.md                   # Este documento
+├── README-antiguo.md           # Versión anterior del README
+├── RENDIMIENTO.md              # Tablas de rendimiento, Big-O, proyecciones y plan de optimización
+├── bitacora.md                 # Bitácora de desarrollo, trazas y decisiones
 └── src/
-    ├── datos.js                # Dataset base del Día 1 (12 registros con casos borde)
-    ├── catalogo.js             # Catálogo oficial de productos y precios unitarios
-    ├── generador.js            # Generador de ventas sintéticas para pruebas de escala
-    ├── analitica.js            # Funciones base del motor de analítica (v0.1)
-    ├── optimizadas.js          # Implementaciones optimizadas (Map, Set, ventana deslizante, dos punteros)
-    ├── recurrente.js           # Implementación y análisis de detección de clientes recurrentes
-    ├── complejidadTotales.js   # Conteo de operaciones para análisis $O(1)$ vs. $O(n)$
-    ├── medir.js                # Utilidad de benchmarking y medición de tiempos de ejecución
-    ├── explorar.js             # Script de inspección inicial de datos
-    ├── verificar.js            # Pruebas de consistencia entre versiones base y optimizadas
-    └── reporte.js              # Orquestador principal que ejecuta pruebas y emite el reporte en consola
+    ├── datos.js                # 12 ventas base (2026-09-01 a 2026-09-06) con casos borde
+    ├── catalogo.js             # Catálogo de 8 productos con precio unitario
+    ├── generador.js            # generarVentas(n) y funciones instrumentadas con contador de operaciones
+    ├── analitica.js            # Funciones base (ciclos), versiones con métodos de arreglo (…M), agrupaciones y ventasDelDia
+    ├── optimizadas.js          # Set, Map, ventana deslizante, dos punteros y datos ventasDiarias
+    ├── recurrente.js           # clientesRecurrentes O(n²) y medición con 100.000 y 1.000.000 ventas
+    ├── complejidadTotales.js   # Compara totalCiudadCadena (4 recorridos) vs. totalCiudadUnaPasada (1 recorrido)
+    ├── medir.js                # Conteo de operaciones de totalVendido, ventaMayor, totalPorCiudad y primeraVenta
+    ├── explorar.js             # Inspección inicial del dataset base
+    ├── verificar.js            # Verifica totalVendido, unidadesVendidas y ventasPorCiudad contra sus versiones …M
+    ├── prueba.js               # Ejercicios sueltos de práctica
+    ├── testM.js                # Ejercicios sueltos de práctica
+    └── reporte.js              # Orquestador: emite el reporte y mide tiempos por sección
 ```
 
 ---
 
-## Rendimiento y optimización
+## Rendimiento
 
-El motor evolucionó desde implementaciones iniciales con recorridos múltiples y búsquedas cuadráticas $O(n^2)$ hacia estructuras hash (`Map` y `Set`), recorridos de una sola pasada $O(n)$, ventana deslizante y dos punteros. Esto permite procesar **100.000 ventas en ~220–255 ms**. Para ver el detalle de tiempos por sección y análisis asintótico, consulta [`RENDIMIENTO.md`](./RENDIMIENTO.md).
+El proyecto incluye versiones con `Set`/`Map`, recorridos de una pasada, ventana deslizante y dos punteros. Según `RENDIMIENTO.md`, el reporte v1.0 tarda **42,12 ms con 10.000 ventas** y **255,08 ms con 100.000 ventas** en la máquina de las mediciones. El detalle de complejidades, proyecciones y comparativas está en [`RENDIMIENTO.md`](./RENDIMIENTO.md).
